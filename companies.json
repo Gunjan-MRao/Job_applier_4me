@@ -1,0 +1,19 @@
+[
+ {
+  "name": "UK Atomic Energy Authority",
+  "platform": "smartrecruiters",
+  "slug": "UKAtomicEnergyAuthority",
+  "enabled": true
+ },
+ {
+  "name": "Amazon",
+  "platform": "amazon",
+  "enabled": true
+ },
+ {
+  "name": "JLR",
+  "platform": "rss",
+  "url": "https://www.jaguarlandrovercareers.com/sitemap.xml",
+  "enabled": true
+ }
+]

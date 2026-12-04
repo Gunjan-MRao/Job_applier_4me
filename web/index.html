@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visa Job Hunter</title>
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" rel="stylesheet">
+<style>
+  /* colours and font from Gunjan's original Visa Job Hunter dashboard */
+  :root { color-scheme: dark;
+          --bg:#0f0f0d; --card:#1a1917; --raise:#222120; --ink:#cdccca; --mute:#797876; --faint:#4a4947; --line:#2e2d2b;
+          --go:#6daa45; --go-bg:rgba(109,170,69,.15); --warn:#e8af34; --warn-bg:rgba(232,175,52,.13); --bad:#dd6974; --bad-bg:rgba(221,105,116,.15);
+          --blue:#4f98a3; --blue-hover:#227f8b; --blue-bg:rgba(79,152,163,.12); --blue-line:rgba(79,152,163,.35); }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 "Satoshi",system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+  a { color:var(--blue); }
+  header { position:sticky; top:0; background:rgba(26,25,23,.96); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); padding:12px 20px; z-index:2; }
+  .top { display:flex; gap:12px; align-items:center; flex-wrap:wrap; max-width:980px; margin:auto; }
+  h1 { font-size:18px; margin:0 12px 0 0; }
+  nav { display:flex; gap:6px; flex-wrap:wrap; }
+  nav button { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:20px; padding:5px 12px; cursor:pointer; font:inherit; font-size:14px; }
+  nav button:hover { background:var(--raise); }
+  nav button.on { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .spacer { flex:1; }
+  .btn { border:1px solid var(--ink); background:var(--ink); color:var(--bg); border-radius:8px; padding:7px 14px; cursor:pointer; font:inherit; font-size:14px; text-decoration:none; display:inline-block; }
+  .btn.ghost { background:transparent; color:var(--ink); border-color:#4a4e56; }
+  .btn.ghost:hover { background:var(--raise); }
+  .btn.small { padding:5px 10px; font-size:13px; }
+  .btn.go { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; }
+  .btn.go:hover { background:var(--blue-hover); border-color:var(--blue-hover); }
+  .logo { display:flex; align-items:center; gap:10px; margin-right:8px; color:var(--blue); }
+  .logo-text { font-size:16px; font-weight:700; color:var(--ink); line-height:1.15; }
+  .logo-sub { font-size:12px; color:var(--mute); }
+  .updated { font-size:12px; color:var(--mute); }
+  .section-title { font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); margin:18px 0 10px; }
+  .tm { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; margin-bottom:12px; transition:border-color .2s; }
+  .tm:hover { border-color:var(--blue); }
+  .tm-head { display:flex; justify-content:space-between; gap:14px; align-items:flex-start; }
+  .tm-meta { display:flex; gap:14px; align-items:flex-start; }
+  .tm-rank { font-size:22px; font-weight:700; color:var(--faint); min-width:30px; line-height:1.2; }
+  .tm-title { font-weight:700; font-size:15.5px; color:var(--ink); line-height:1.3; }
+  .tm-right { display:flex; gap:10px; align-items:center; flex-shrink:0; }
+  .ring { width:52px; height:52px; border-radius:50%; border:2px solid var(--c); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .ring b { color:var(--c); font-size:16px; line-height:1; } .ring span { font-size:9px; color:var(--mute); text-transform:uppercase; letter-spacing:.05em; }
+  .sbar { height:3px; background:var(--line); border-radius:9px; margin:10px 0; } .sbar div { height:3px; border-radius:9px; }
+  .badge { font-size:11px; font-weight:700; padding:3px 9px; border-radius:99px; text-transform:uppercase; letter-spacing:.05em; white-space:nowrap; }
+  .badge.ok { background:var(--go-bg); color:var(--go); border:1px solid rgba(109,170,69,.3); }
+  .badge.chk { background:var(--bad-bg); color:var(--bad); border:1px solid rgba(221,105,116,.3); }
+  .badge.may { background:var(--warn-bg); color:var(--warn); border:1px solid rgba(232,175,52,.3); }
+  .tm-desc { font-size:13.5px; color:var(--mute); margin-bottom:12px; }
+  .clbox { display:none; margin-top:14px; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .clbox.open { display:block; }
+  .clhead { display:flex; justify-content:space-between; align-items:center; padding:8px 14px; background:var(--raise); font-size:13px; font-weight:600; color:var(--mute); }
+  .copy { font-size:12px; font-weight:600; padding:3px 12px; border-radius:6px; border:1px solid var(--line); background:transparent; color:var(--blue); cursor:pointer; }
+  .copy:hover { background:var(--blue); color:#fff; }
+  .cltext { padding:16px; margin:0; font:inherit; font-size:14px; line-height:1.7; white-space:pre-wrap; word-break:break-word; }
+  main { max-width:980px; margin:auto; padding:16px 20px 60px; }
+  .notice { background:var(--warn-bg); border:1px solid #5a4320; border-radius:10px; padding:10px 14px; margin-bottom:12px; }
+  .notice.blue { background:var(--blue-bg); border-color:var(--blue-line); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-bottom:12px; }
+  .row { display:flex; gap:12px; align-items:flex-start; }
+  .score { min-width:46px; height:46px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:17px; background:var(--raise); color:var(--mute); }
+  .score.hi { background:var(--go-bg); color:var(--go); } .score.mid { background:var(--warn-bg); color:var(--warn); }
+  .title { font-weight:650; font-size:16px; } .title a { color:var(--ink); text-decoration:none; } .title a:hover { text-decoration:underline; }
+  .meta { color:var(--mute); font-size:14px; margin-top:2px; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .chip { font-size:12.5px; padding:2px 8px; border-radius:20px; border:1px solid var(--line); background:var(--raise); color:#c9cac6; }
+  .chip.ok { border-color:#24553c; background:var(--go-bg); color:var(--go); }
+  .chip.warn { border-color:#5a4320; background:var(--warn-bg); color:var(--warn); }
+  .chip.bad { border-color:#5c2a26; background:var(--bad-bg); color:var(--bad); }
+  .why { font-size:13.5px; color:var(--mute); margin-top:6px; }
+  .actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  details { margin-top:8px; } summary { cursor:pointer; color:var(--blue); font-size:13.5px; }
+  .desc { white-space:pre-wrap; font-size:13.5px; color:#c4c5c1; max-height:260px; overflow:auto; margin-top:6px; }
+  .note { font-size:13.5px; margin-top:6px; color:var(--blue); }
+  .airead { white-space:pre-wrap; font-size:13.5px; line-height:1.5; background:var(--blue-bg); border:1px solid var(--blue-line); border-radius:8px; padding:10px 12px; margin-top:8px; color:#dde4f2; }
+  .airead.wait { color:var(--mute); font-style:italic; }
+  .empty { text-align:center; color:var(--mute); padding:40px 0; }
+  .log { font:12.5px/1.4 ui-monospace,Consolas,monospace; background:#0b0c0e; color:#cfd0cb; border:1px solid var(--line); border-radius:10px; padding:10px 12px; max-height:220px; overflow:auto; white-space:pre-wrap; margin-bottom:12px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:14px; }
+  .panel h3 { margin:0 0 8px; font-size:15px; }
+  input[type=text], select { font:inherit; padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:var(--raise); color:var(--ink); }
+  input[type=text] { width:100%; max-width:520px; }
+  select { padding:5px 8px; }
+  label.tog { font-size:13.5px; color:var(--mute); display:flex; gap:6px; align-items:center; }
+  .hint { font-size:13px; color:var(--mute); margin:4px 0 10px; }
+
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px; margin-bottom:14px; }
+  .tile { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
+  .tile .n { font-size:26px; font-weight:700; line-height:1.1; }
+  .tile .l { font-size:13px; color:var(--mute); margin-top:2px; }
+  .tile.hot .n { color:var(--go); } .tile.due .n { color:var(--warn); }
+  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
+  .bars { display:flex; flex-direction:column; gap:7px; }
+  .bar { display:grid; grid-template-columns:130px 1fr 38px; gap:8px; align-items:center; font-size:13.5px; }
+  .bar .track { height:12px; background:var(--raise); border-radius:6px; overflow:hidden; }
+  .bar .fill { height:100%; background:var(--blue); border-radius:6px; }
+  .bar .fill.g { background:var(--go); } .bar .fill.w { background:var(--warn); } .bar .fill.r { background:var(--bad); }
+  .bar .v { text-align:right; color:var(--mute); }
+  .cols { display:flex; align-items:flex-end; gap:8px; height:120px; padding-top:6px; }
+  .col { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:4px; font-size:12px; color:var(--mute); }
+  .col .c { width:100%; max-width:34px; background:var(--go); border-radius:5px 5px 0 0; min-height:2px; }
+  .col .c.zero { background:var(--line); }
+  .list { font-size:13.5px; } .list div { padding:6px 0; border-bottom:1px solid var(--line); display:flex; gap:8px; justify-content:space-between; align-items:flex-start; }
+  .list div:last-child { border-bottom:none; } .list a { color:var(--ink); cursor:pointer; text-decoration:none; } .list a:hover { text-decoration:underline; }
+  .pill { align-self:flex-start; flex-shrink:0; font-size:12px; padding:1px 8px; border-radius:12px; background:var(--raise); color:var(--mute); white-space:nowrap; }
+  .pill.g { background:var(--go-bg); color:var(--go); } .pill.w { background:var(--warn-bg); color:var(--warn); } .pill.r { background:var(--bad-bg); color:var(--bad); }
+  ::-webkit-scrollbar { width:10px; height:10px; } ::-webkit-scrollbar-thumb { background:#3a3d44; border-radius:6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="logo">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-label="logo">
+        <rect width="28" height="28" rx="7" fill="currentColor" opacity="0.15"/>
+        <path d="M7 14h4l3-7 3 14 3-7h4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div><div class="logo-text">Visa Job Hunter</div><div class="logo-sub" id="who"></div></div>
+    </div>
+    <select id="profile" title="Whose search"></select>
+    <nav id="tabs"></nav>
+    <div class="spacer"></div>
+    <span class="updated" id="updated"></span>
+    <button class="btn ghost" id="scanBtn">Scan now</button>
+  </div>
+</header>
+<main>
+  <div id="notices"></div>
+  <div id="log" class="log" style="display:none"></div>
+  <div id="view"></div>
+</main>
+<script>
+const TABS = [
+  ["dash","Dashboard"],["new","New"],["ftc","Fixed-term"],["later","Later"],["preparing","Preparing"],["ready","Ready to send"],
+  ["applied","Applied"],["interview","Interview / assessment"],["rejected","Rejected"],["blocked","Blocked"],["answers","Form answers"],["sponsors","Sponsor finder"],["settings","Settings"]
+];
+let tab = "new", profile = null, state = {}, showLow = false, pollTimer = null;
+const openBoxes = new Set();   // which "Read the advert" / "Gemini's read" boxes you have open
+let lastJobsHtml = "";
+function keepOpen(el) { const id = el.dataset.k; if (el.open) openBoxes.add(id); else openBoxes.delete(id); }
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+
+async function api(path, body) {
+  const opt = body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({...body, profile})} : {};
+  const r = await fetch(path + (body ? "" : (path.includes("?") ? "&" : "?") + "profile=" + encodeURIComponent(profile || "")), opt);
+  const j = await r.json();
+  if (j && j.error) alert(j.error);
+  return j;
+}
+
+function drawTabs() {
+  $("#tabs").innerHTML = TABS.map(([k,l]) => {
+    const n = (state.counts || {})[k];
+    return `<button class="${k===tab?'on':''}" onclick="go('${k}')">${l}${n ? ` (${n})` : ""}</button>`;
+  }).join("");
+  $("#profile").innerHTML = (state.profiles||[]).map(p => `<option ${p===profile?'selected':''}>${esc(p)}</option>`).join("");
+}
+
+function drawNotices() {
+  const n = [];
+  if (!state.reed_key_set) n.push(`<div class="notice">Add your free Reed API key in <a href="#" onclick="go('settings')">Settings</a> to search Reed.</div>`);
+  if (!state.register_loaded) n.push(`<div class="notice">Sponsor register not loaded. Put the GOV.UK CSV at <b>data/sponsor_register.csv</b>.</div>`);
+  if ((state.follow_ups||[]).length) n.push(`<div class="notice blue"><b>Time to follow up:</b> ` +
+     state.follow_ups.map(f => `${esc(f.title)} at ${esc(f.company)} (applied ${esc(f.applied_on)})`).join(" · ") + `</div>`);
+  if (state.background_reading && tab !== "settings") n.push(readerLine().replace('class="note"', 'class="hint"'));
+  if (state.last_run && tab === "new") n.push(`<div class="hint">Last scan: ${esc(state.last_run.finished)} · ${state.last_run.new} new listings</div>`);
+  $("#notices").innerHTML = n.join("");
+  const log = $("#log");
+  if (state.scan_running || (state.scan_log||[]).length && tab === "new") {
+    log.style.display = "block"; log.textContent = (state.scan_log||[]).join("\n"); log.scrollTop = 1e9;
+  } else log.style.display = "none";
+  $("#scanBtn").textContent = state.scan_running ? "Scanning…" : "Scan now";
+  $("#who").textContent = state.person_name || "";
+  $("#updated").textContent = state.last_run && state.last_run.finished ? "Updated: " + fmtWhen(state.last_run.finished) : "";
+}
+
+function chipFor(j) {
+  const c = [];
+  if (j.sponsor === "yes") c.push(`<span class="chip ok">Licensed sponsor ✓</span>`);
+  else if (j.sponsor === "likely") c.push(`<span class="chip ok">Probably a sponsor</span>`);
+  else c.push(`<span class="chip warn">Sponsor not confirmed</span>`);
+  (j.blockers||[]).forEach(b => c.push(`<span class="chip ${b.startsWith("Fixed-term") ? "warn" : "bad"}">${esc(b)}</span>`));
+  if (j.apply_type === "quick") c.push(`<span class="chip ok">Quick apply</span>`);
+  else if (j.apply_type === "account") c.push(`<span class="chip warn">Needs an account</span>`);
+  if (j.salary_text) c.push(`<span class="chip">${esc(j.salary_text)}</span>`);
+  if (j.closing) c.push(`<span class="chip">Closes ${esc(j.closing)}</span>`);
+  c.push(`<span class="chip">${esc(j.source)}</span>`);
+  return c.join("");
+}
+
+function actionsFor(j) {
+  const k = `'${encodeURIComponent(j.key)}'`, b = [];
+  const open = /^https?:\/\//.test(j.url||"") ? `<a class="btn ghost small" href="${esc(j.url)}" target="_blank" rel="noopener">Open advert</a>` : "";
+  if (["new","ftc","later","blocked"].includes(tab)) {
+    b.push(`<button class="btn go small" onclick="prep(${k})">Prepare</button>`);
+    if (!(j.ai_read||"").startsWith("Reading")) b.push(`<button class="btn ghost small" onclick="readAd(${k})">${j.ai_read && !j.ai_read.startsWith("Couldn't") ? "Ask AI again" : "Ask AI"}</button>`);
+    if (tab !== "later") b.push(`<button class="btn ghost small" onclick="setS(${k},'later')">Later</button>`);
+    b.push(`<button class="btn ghost small" onclick="setS(${k},'skipped')">Skip</button>`);
+    b.push(open);
+  } else if (["preparing","ready"].includes(tab)) {
+    if (/CV and cover letter ready|PDFs rebuilt/.test(j.notes||"")) {
+      b.push(`<button class="btn ghost small" onclick="doc(${k},'cv')">Open CV</button>`);
+      b.push(`<button class="btn ghost small" onclick="doc(${k},'letter')">Open cover letter</button>`);
+      b.push(`<button class="btn ghost small" title="After editing content.json in the folder" onclick="rebuild(${k})">Rebuild PDFs</button>`);
+    }
+    b.push(`<button class="btn ghost small" onclick="folder(${k})">Open folder</button>`, open);
+    b.push(`<button class="btn go small" onclick="setS(${k},'applied')">I've applied</button>`);
+    b.push(`<button class="btn ghost small" onclick="setS(${k},'skipped')">Drop it</button>`);
+  } else if (tab === "interview") {
+    b.push(`<button class="btn go small" onclick="api('/api/prep', {key:decodeURIComponent(${k})}).then(drawJobs)">${j.prep && !j.prep.startsWith("Couldn't") ? "Write the prep again" : "Write interview prep"}</button>`);
+    b.push(`<button class="btn ghost small" onclick="setS(${k},'rejected')">Rejected</button>`);
+    if (j.folder) b.push(`<button class="btn ghost small" onclick="folder(${k})">Open folder</button>`);
+    b.push(open);
+  } else if (tab === "applied") {
+    b.push(`<button class="btn go small" onclick="setS(${k},'interview')">Got an interview</button>`);
+    b.push(`<button class="btn ghost small" onclick="setS(${k},'rejected')">Rejected</button>`);
+    if (j.folder) b.push(`<button class="btn ghost small" onclick="folder(${k})">Open folder</button>`);
+    b.push(open);
+  } else {
+    if (j.folder) b.push(`<button class="btn ghost small" onclick="folder(${k})">Open folder</button>`);
+    b.push(open);
+  }
+  return b.join("");
+}
+
+async function drawJobs() {
+  let jobs = await api(`/api/jobs?status=${tab}`);
+  if (!Array.isArray(jobs)) jobs = [];
+  const minScore = state.show_min_score || 40;
+  const hidden = (["new","ftc"].includes(tab) && !showLow) ? jobs.filter(j => j.score < minScore).length : 0;
+  if (hidden) jobs = jobs.filter(j => j.score >= minScore);
+  const vf = window._vf || "all";
+  const verdictOf = j => ((j.ai_read||"").match(/VERDICT:\s*\**\s*(Apply|Maybe|Skip)/i) || [,""])[1].toLowerCase();
+  if (["new","ftc","later"].includes(tab) && vf !== "all")
+    jobs = jobs.filter(j => vf === "unread" ? !verdictOf(j) : verdictOf(j) === vf);
+  const qtext = (window._q || "").trim().toLowerCase();
+  if (qtext) jobs = jobs.filter(j => (j.title + " " + j.company + " " + (j.location||"") + " " + (j.notes||"")).toLowerCase().includes(qtext));
+  let html = `<input type="text" id="q" placeholder="Search title, company, place or notes" value="${esc(window._q||"")}" oninput="window._q=this.value; clearTimeout(window._qt); window._qt=setTimeout(()=>{lastJobsHtml=''; drawJobs().then(()=>{const e=$('#q'); if(e){e.focus(); e.setSelectionRange(e.value.length,e.value.length);}})},250)" style="margin-bottom:12px">`;
+  if (tab === "ftc") html += `<div class="hint">Fixed-term and temporary roles. Before applying, check the advert or ask whether they would sponsor a Skilled Worker visa for a fixed-term contract.</div>`;
+  if (["new","ftc","later"].includes(tab)) html += `<div class="chips" style="margin:0 0 10px">` +
+    [["all","All"],["apply","AI says Apply"],["maybe","AI says Maybe"],["skip","AI says Skip"],["unread","Not read yet"]].map(([k,l]) =>
+      `<button class="btn small ${vf===k?'go':'ghost'}" onclick="window._vf='${k}'; lastJobsHtml=''; drawJobs()">${l}</button>`).join("") + `</div>`;
+  if (["new","ftc"].includes(tab)) html += `<label class="tog"><input type="checkbox" ${showLow?'checked':''} onchange="showLow=this.checked;drawJobs()"> Show low matches${hidden?` (${hidden} hidden)`:""}</label><br>`;
+  if (!jobs.length) html += `<div class="empty">Nothing here.${tab==="new"?" Press <b>Scan now</b> or wait for the morning scan.":""}</div>`;
+  html += jobs.map(j => {
+    const cls = j.score >= 55 ? "hi" : j.score >= 35 ? "mid" : "";
+    return `<div class="card"><div class="row">
+      <div class="score ${cls}" title="Fit score">${j.origin === "tracker" ? "—" : j.score}</div>
+      <div style="flex:1">
+        <div class="title"><a href="${esc(j.url)}" target="_blank" rel="noopener">${esc(j.title)}</a></div>
+        <div class="meta">${esc(j.company)} · ${esc(j.location || "Location not given")}${j.applied_on ? " · applied " + esc(niceDate(j.applied_on)) : ""}</div>
+        <div class="chips">${chipFor(j)}</div>
+        ${(j.why||[]).length ? `<div class="why">Why: ${esc(j.why.join(" · "))}</div>` : ""}
+        ${j.notes ? `<div class="note">${esc(j.notes)}</div>` : ""}
+        ${kwLine(j)}
+        ${(j.also||[]).length ? `<div class="why">Also posted by: ${j.also.map(a => /^https?:/.test(a.url||"") ? `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.company)}</a>` : esc(a.company)).join(", ")}</div>` : ""}
+        ${j.prep ? (j.prep.startsWith("Writing") ? `<div class="airead wait">Writing your interview prep...</div>`
+          : `<details data-k="p${esc(j.key)}" ${openBoxes.has("p"+j.key)?"open":""} ontoggle="keepOpen(this)"><summary>Interview prep</summary><div class="airead">${esc(j.prep)}</div></details>`) : ""}
+        ${j.ai_read ? (j.ai_read.startsWith("Reading") ? `<div class="airead wait">The AI is reading the advert...</div>`
+          : (["new","ftc","later"].includes(tab) ? `<div class="airead">${esc(j.ai_read)}</div>` : `<details data-k="g${esc(j.key)}" ${openBoxes.has("g"+j.key)?"open":""} ontoggle="keepOpen(this)"><summary>AI's read</summary><div class="airead">${esc(j.ai_read)}</div></details>`)) : ""}
+        ${j.description ? `<details data-k="a${esc(j.key)}" ${openBoxes.has("a"+j.key)?"open":""} ontoggle="keepOpen(this)"><summary>Read the advert</summary><div class="desc">${esc(j.description)}</div></details>` : ""}
+        <div class="actions">${actionsFor(j)}</div>
+      </div></div></div>`;
+  }).join("");
+  if (html !== lastJobsHtml) {          // only redraw when something actually changed
+    const y = window.scrollY;
+    $("#view").innerHTML = html;
+    lastJobsHtml = html;
+    window.scrollTo(0, y);
+  }
+  clearTimeout(window._readPoll);
+  if (jobs.some(j => (j.ai_read||"").startsWith("Reading") || (j.prep||"").startsWith("Writing"))) window._readPoll = setTimeout(drawJobs, 4000);
+}
+
+
+function bars(obj, cls) {
+  const entries = Array.isArray(obj) ? obj : Object.entries(obj);
+  const max = Math.max(1, ...entries.map(e => e[1]));
+  return `<div class="bars">` + entries.map(([k,v],i) => `<div class="bar"><span>${esc(k)}</span>
+    <div class="track"><div class="fill ${typeof cls === "function" ? cls(k,i) : (cls||"")}" style="width:${Math.round(v/max*100)}%"></div></div>
+    <span class="v">${v}</span></div>`).join("") + `</div>`;
+}
+function niceDate(t) {
+  if (/^\d{4}-\d{2}$/.test(t)) return new Date(t + "-01").toLocaleDateString("en-GB", {month:"short", year:"numeric"});
+  if (/^\d{4}-\d{2}-\d{2}/.test(t)) return new Date(t.slice(0,10)).toLocaleDateString("en-GB", {day:"numeric", month:"short", year:"numeric"});
+  return t;
+}
+function kwLine(j) {
+  const k = j.kw;
+  if (!k || !k.asked || !k.asked.length || j.origin === "tracker") return "";
+  const col = k.pct >= 70 ? "var(--go)" : k.pct >= 45 ? "var(--warn)" : "var(--bad)";
+  return `<div class="why"><b style="color:${col}">CV match ${k.pct}%</b> · you have: ${esc(k.have.join(", ") || "none")}${k.missing.length ? ` · <span style="color:var(--warn)">missing: ${esc(k.missing.join(", "))}</span>` : ""}</div>`;
+}
+
+async function copyVal(btn, text) {
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+  const old = btn.textContent; btn.textContent = "Copied!"; setTimeout(() => btn.textContent = old, 1500);
+}
+
+async function drawAnswers() {
+  const list = await api("/api/answers");
+  if (tab !== "answers") return;
+  lastJobsHtml = "";
+  const bySec = {};
+  (list || []).forEach(a => (bySec[a.section] = bySec[a.section] || []).push(a));
+  window._answers = list || [];
+  $("#view").innerHTML = `<div class="hint">Tap <b>Copy</b>, then paste into the application form. These come from <b>form_answers.txt</b> in your profile folder:
+     edit that file to change them. Empty ones, like your address or diversity answers, appear here once you fill them in.</div>` +
+    Object.entries(bySec).map(([sec, items]) => `<div class="panel"><h3>${esc(sec)}</h3><div class="list">` +
+      items.map(a => `<div><span><b>${esc(a.label)}</b><br><span style="color:var(--mute)">${esc(a.value)}</span></span>
+        <button class="copy" onclick="copyVal(this, window._answers[${window._answers.indexOf(a)}].value)">Copy</button></div>`).join("") +
+      `</div></div>`).join("");
+}
+
+async function drawSponsors() {
+  const q = window._sq || "", town = window._st || "";
+  const d = await api(`/api/sponsors?q=${encodeURIComponent(q)}&town=${encodeURIComponent(town)}`);
+  if (tab !== "sponsors" || !d) return;
+  lastJobsHtml = "";
+  const row = (e, extra) => `<div><span><b>${esc(e.name)}</b>${extra}</span><span style="display:flex;gap:6px;flex-shrink:0">
+      ${e.tracked ? '<span class="pill g">checked daily</span>' : `<a class="btn ghost small" href="${esc(e.search)}" target="_blank" rel="noopener">Find careers page</a>
+      <button class="btn small go" onclick="addSponsor('${encodeURIComponent(e.name)}')">Add link</button>`}</span></div>`;
+  const hiring = d.hiring_now.map(e => row(e, `<br><span style="color:var(--mute)">${e.jobs} job${e.jobs>1?"s":""} seen${e.applied?`, you applied to ${e.applied}`:""} · ${esc(e.titles.join(" · "))}</span>`)).join("");
+  const res = (d.results||[]).map(e => row(e, `<br><span style="color:var(--mute)">${esc(e.town)}${e.county?", "+esc(e.county):""} · ${esc(e.rating)}</span>`)).join("");
+  $("#view").innerHTML = `
+    <div class="panel"><h3>Licensed sponsors hiring now</h3>
+      <div class="hint">Employers on the Home Office sponsor register that keep turning up in your scans (agencies left out). Add their careers page
+        and the app checks it every morning, including jobs they never post on job boards. Press <b>Find careers page</b>, copy the link of their jobs page,
+        then press <b>Add link</b> and paste it.</div>
+      <div class="list">${hiring || '<div class="hint">None yet. Run a scan first.</div>'}</div></div>
+    <div class="panel"><h3>Search the sponsor register</h3>
+      <div class="hint">Look up any employer by name or town. The register only lists who can sponsor, not whether they are hiring.</div>
+      <input type="text" id="sq" placeholder="Name, e.g. bank, university, NHS" value="${esc(q)}" style="margin-bottom:6px">
+      <input type="text" id="st" placeholder="Town or county, e.g. Birmingham" value="${esc(town)}" style="margin-bottom:6px">
+      <button class="btn small" onclick="window._sq=$('#sq').value; window._st=$('#st').value; drawSponsors()">Search</button>
+      <div class="list" style="margin-top:10px">${res || ((q||town) ? '<div class="hint">No matches.</div>' : "")}</div></div>`;
+}
+
+async function addSponsor(enc) {
+  const name = decodeURIComponent(enc);
+  const url = prompt(`Paste the link to ${name}'s jobs page (Workday, SmartRecruiters, Greenhouse, Lever, Ashby or an RSS feed):`);
+  if (!url) return;
+  const r = await api("/api/company", {name, url});
+  if (r && r.ok) { alert(`${name} added. It will be checked in every scan.`); drawSponsors(); }
+}
+
+function readerLine() {
+  const r = state.reader || {};
+  if (!state.background_reading && !r.running) return "";
+  if (r.error && !r.running) return `<div class="note">${esc(r.error)}</div>`;
+  if (!r.running) return `<div class="note">Starting…</div>`;
+  const left = r.left == null ? "" : (r.left ? ` · ${r.left} left` : " · all caught up, checking again every 10 minutes");
+  return `<div class="note">Reading with ${esc(r.using || "…")}: ${r.read} done${left}${r.last ? ` · last: ${esc(r.last)}` : ""}${r.error ? ` · ${esc(r.error)}` : ""}</div>`;
+}
+function fmtWhen(t) { const d = new Date(t); return isNaN(d) ? t : d.toLocaleString("en-GB", {day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"}); }
+function copyText(btn) {
+  const text = btn.closest(".clbox").querySelector(".cltext").innerText;
+  navigator.clipboard.writeText(text).then(() => { btn.textContent = "Copied!"; setTimeout(() => btn.textContent = "Copy", 2000); });
+}
+function jumpTo(status) { go(["new","ftc","later","preparing","ready","applied","interview"].includes(status) ? status : "new"); }
+
+async function drawDash() {
+  const d = await api("/api/dashboard");
+  if (!d || !d.tiles || tab !== "dash") return;
+  lastJobsHtml = "";
+  const tiles = d.tiles.map(([l,n],i) => `<div class="tile ${i===0&&n?'hot':''} ${l==='Follow-ups due'&&n?'due':''}"><div class="n">${n}</div><div class="l">${esc(l)}</div></div>`).join("");
+  const wmax = Math.max(1, ...d.weeks.map(w => w[1]));
+  const weeks = `<div class="cols">` + d.weeks.map(([w,n]) => `<div class="col"><span>${n||""}</span>
+     <div class="c ${n?'':'zero'}" style="height:${Math.max(2, Math.round(n/wmax*90))}px"></div><span>${esc(w)}</span></div>`).join("") + `</div>`;
+  const vcls = k => k==="Apply" ? "g" : k==="Maybe" ? "w" : "r";
+  const pillFor = v => v ? `<span class="pill ${vcls(v)}">${v}</span>` : "";
+  const item = (x, right) => `<div><a onclick="jumpTo('${x.status||"applied"}')">${esc(x.title)} <span style="color:var(--mute)">· ${esc(x.company)}</span></a>${right}</div>`;
+  const top = d.top.length ? d.top.map(x => item(x, `<span>${pillFor(x.verdict)} <span class="pill">${x.score}</span></span>`)).join("") : `<div class="hint">Nothing waiting. Run a scan.</div>`;
+  const closing = d.closing.length ? d.closing.map(x => item(x, `<span class="pill ${x.days<=3?'r':'w'}">${x.days===0?'today':x.days===1?'tomorrow':`${x.days} days`}</span>`)).join("") : `<div class="hint">Nothing closing in the next 10 days.</div>`;
+  const follow = d.follow.length ? d.follow.map(x => item({...x, status:"applied"}, `<span class="pill w">${x.days} days ago</span>`)).join("") : `<div class="hint">No follow-ups due. Applications get a nudge after 9 days.</div>`;
+  const scans = d.scans.map(x => [x.when.slice(5,16).replace("T"," "), x.new]);
+  const today = (d.today||[]).map((t,i) => `<div class="tm" style="padding:12px 16px">
+      <div class="tm-head"><div class="tm-meta"><div class="tm-rank">${i+1}</div><div>
+        <div class="tm-title">${esc(t.title)}</div>
+        <div class="meta">${esc(t.company)} &bull; ${esc(t.location||"UK")}${t.salary?` &bull; ${esc(t.salary)}`:""}</div>
+        <div class="why">${esc((t.why||[]).join(" · "))}</div></div></div>
+        <div class="tm-right">${pillFor(t.verdict)}</div></div>
+      <div class="actions" style="margin-top:8px">
+        <button class="btn go small" onclick="prep('${encodeURIComponent(t.key)}')">Prepare CV and cover letter</button>
+        ${/^https?:/.test(t.url||"") ? `<a class="btn ghost small" href="${esc(t.url)}" target="_blank" rel="noopener">Open advert</a>` : ""}
+        <button class="btn ghost small" onclick="setS('${encodeURIComponent(t.key)}','later')">Later</button>
+        <button class="btn ghost small" onclick="setS('${encodeURIComponent(t.key)}','skipped')">Skip</button>
+      </div></div>`).join("");
+  const ringCol = sc => sc >= 60 ? "var(--blue)" : sc >= 45 ? "var(--warn)" : "var(--bad)";
+  const spBadge = sp => sp === "yes" ? '<span class="badge ok">Visa sponsor</span>' : sp === "likely" ? '<span class="badge may">Probably a sponsor</span>' : '<span class="badge chk">Check sponsorship</span>';
+  const matches = d.matches.map((m,i) => `<div class="tm">
+      <div class="tm-head"><div class="tm-meta"><div class="tm-rank">#${i+1}</div>
+        <div><div class="tm-title">${esc(m.title)}</div><div class="meta">${esc(m.company)} &bull; ${esc(m.location||"UK")}${m.salary?` &bull; ${esc(m.salary)}`:""}</div></div></div>
+        <div class="tm-right">${pillFor(m.verdict)}${spBadge(m.sponsor)}<div class="ring" style="--c:${ringCol(m.score)}"><b>${m.score}</b><span>match</span></div></div></div>
+      <div class="sbar"><div style="width:${Math.min(100,m.score)}%;background:${ringCol(m.score)}"></div></div>
+      <div class="tm-desc">${esc(m.snippet)}${m.snippet ? "…" : ""}</div>
+      <div class="actions" style="margin-top:0">
+        <a class="btn go small" href="${esc(m.url)}" target="_blank" rel="noopener">View &amp; Apply</a>
+        ${m.cover_letter ? `<button class="btn ghost small" onclick="this.closest('.tm').querySelector('.clbox').classList.toggle('open')">Cover letter</button>`
+                         : `<button class="btn ghost small" onclick="prep('${encodeURIComponent(m.key)}')">Prepare CV and cover letter</button>`}
+        <button class="btn ghost small" onclick="jumpTo('${m.status}')">Open in list</button>
+      </div>
+      ${m.cover_letter ? `<div class="clbox"><div class="clhead"><span>Cover letter</span><button class="copy" onclick="copyText(this)">Copy</button></div><pre class="cltext">${esc(m.cover_letter)}</pre></div>` : ""}
+    </div>`).join("");
+  $("#view").innerHTML = `
+    <p class="section-title">Today's 5 &mdash; the best use of your time today</p>
+    ${today || '<div class="hint">Nothing picked yet. Run a scan, and let the AI read some adverts.</div>'}
+    <div class="tiles" style="margin-top:14px">${tiles}</div>
+    <p class="section-title">Top matches &mdash; ranked by score</p>
+    ${matches || '<div class="empty">No matches yet. Run a scan.</div>'}
+    <p class="section-title">At a glance</p>
+    <div class="grid2">
+      <div class="panel"><h3>Best jobs waiting</h3><div class="list">${top}</div></div>
+      <div class="panel"><h3>Closing soon</h3><div class="list">${closing}</div></div>
+      <div class="panel"><h3>Applications per week</h3>${weeks}</div>
+      <div class="panel"><h3>Applications per month (all time)</h3>${d.months.length ? bars(d.months, () => "g") : '<div class="hint">No applications yet.</div>'}</div>
+      <div class="panel"><h3>What happened to them</h3>${bars(d.outcomes, (k,i) => ["w","g","r"][i])}</div>
+      <div class="panel"><h3>How you applied</h3>${Object.keys(d.channels).length ? bars(d.channels) : '<div class="hint">No applications yet.</div>'}</div>
+      <div class="panel"><h3>Your pipeline</h3>${bars(d.funnel, (k,i) => i>=3 ? "g" : "")}</div>
+      <div class="panel"><h3>Follow-ups due</h3><div class="list">${follow}</div></div>
+      <div class="panel"><h3>AI verdicts</h3>${bars(d.verdicts, k => vcls(k))}</div>
+      <div class="panel"><h3>Sponsor status of jobs worth a look</h3>${bars(d.sponsor, (k,i) => ["g","w",""][i])}</div>
+      <div class="panel"><h3>Pay of jobs worth a look</h3>${bars(d.pay, k => k.startsWith("Under") ? "r" : k==="Not given" ? "" : "g")}</div>
+      <div class="panel"><h3>Where they came from</h3>${bars(d.sources)}</div>
+      <div class="panel"><h3>New jobs per scan</h3>${scans.length ? bars(scans) : '<div class="hint">No scans yet.</div>'}</div>
+    </div>
+`;
+}
+
+function drawSettings() {
+  lastJobsHtml = "";
+  const comps = (state.companies||[]).map(c => `<li>${esc(c.name)} <span class="hint">(${esc(c.platform)})</span></li>`).join("") || "<li class='hint'>None yet</li>";
+  $("#view").innerHTML = `
+  <div class="panel"><h3>Reed API key</h3>
+    <div class="hint">Free from reed.co.uk/developers/jobseeker. Paste it here once. ${state.reed_key_set ? "<b>A key is saved.</b>" : ""}</div>
+    <input type="text" id="reedKey" placeholder="Paste your Reed key"> <button class="btn small" onclick="saveKey()">Save</button></div>
+  <div class="panel"><h3>Adzuna (free, searches the whole UK)</h3>
+    <div class="hint">Sign up free at developer.adzuna.com, then paste your App ID and App Key. ${state.adzuna_set ? "<b>Keys saved.</b>" : ""}</div>
+    <input type="text" id="azId" placeholder="App ID" style="margin-bottom:6px">
+    <input type="text" id="azKey" placeholder="App Key">
+    <button class="btn small" onclick="saveAdzuna()">Save</button></div>
+  <div class="panel"><h3>Notifications on your phone</h3>
+    <div class="hint">Free, no account. 1) Install the <b>ntfy</b> app (Android or iPhone). 2) Press <b>Make my topic</b> below. 3) In the ntfy app, tap + and
+      subscribe to that topic name. After each scan you get today's picks, jobs closing soon and follow-ups due. Keep the topic name private:
+      anyone who knows it can read the notes (they only hold job titles and employers).</div>
+    ${state.ntfy_topic ? `<div>Your topic: <b>${esc(state.ntfy_topic)}</b> <button class="copy" onclick="copyVal(this, '${esc(state.ntfy_topic)}')">Copy</button></div>` : ""}
+    <div class="actions"><button class="btn small ${state.ntfy_topic ? "ghost" : "go"}" onclick="api('/api/settings', {ntfy_new_topic: true}).then(refresh)">${state.ntfy_topic ? "Make a new topic" : "Make my topic"}</button>
+      ${state.ntfy_topic ? `<button class="btn small go" onclick="api('/api/settings', {ntfy_test: true}).then(r => r && r.ok && alert('Sent. Check your phone.'))">Send a test</button>` : ""}</div></div>
+  <div class="panel"><h3>Open Job App on your phone</h3>
+    <div class="hint">Use Job App in your phone's browser when you're on the same home Wi-Fi as the laptop (the laptop must be on with Job App open).
+      A PIN keeps other people on the Wi-Fi out. Only switch it on at home, not on public Wi-Fi.
+      After switching it on, close Job App and start it again. If Windows asks about network access, allow it on <b>Private networks</b> only.</div>
+    <label class="tog"><input type="checkbox" ${state.phone_access ? "checked" : ""} onchange="api('/api/settings', {phone_access: this.checked}).then(refresh)"> Allow my phone on home Wi-Fi</label>
+    ${state.phone_access ? (state.phone_live && state.phone_url ? `<div class="note">On your phone, open: <b>${esc(state.phone_url)}</b> <button class="copy" onclick="copyVal(this, '${esc(state.phone_url)}')">Copy</button></div>`
+        : `<div class="note">Restart Job App to switch this on.</div>`) : ""}</div>
+  <div class="panel"><h3>Free AI for reading adverts and drafting</h3>
+    <div class="hint"><b>NVIDIA (recommended):</b> free hosted models, including Nemotron. Get a key at build.nvidia.com (it starts with nvapi-) and paste it here.
+      ${state.nvidia_set ? "<b>Key saved.</b>" : ""} Model: <b>${esc(state.nvidia_model||"")}</b></div>
+    <input type="text" id="nvKey" placeholder="NVIDIA API key (nvapi-...)" style="margin-bottom:6px">
+    <input type="text" id="nvModel" placeholder="Model (leave blank for Nemotron Super 49B)">
+    <button class="btn small" onclick="saveNvidia()">Save</button>
+    <div class="hint" style="margin-top:12px"><b>Ollama:</b> runs on this laptop, free and unlimited, but slower and less sharp than the others.
+      Open the Ollama app first. ${state.use_ollama ? (state.ollama_model ? `Using <b>${esc(state.ollama_model)}</b>.` : "<b>Ollama isn't running</b>, so it's skipped.") : ""}</div>
+    <label class="tog"><input type="checkbox" ${state.use_ollama ? "checked" : ""} onchange="api('/api/settings', {use_ollama: this.checked}).then(refresh)"> Use Ollama as a backup</label>
+    <div class="hint" style="margin-top:12px"><b>Keep reading in the background:</b> while Job App is open, the free AI (NVIDIA, then Ollama) works through every job worth a look,
+      best matches first, one about every 20 seconds, so each card gets a verdict. It never uses Gemini or Claude. To run it with the app closed, double-click <b>Read_Adverts.bat</b>.</div>
+    <label class="tog"><input type="checkbox" ${state.background_reading ? "checked" : ""} onchange="api('/api/settings', {background_reading: this.checked}).then(refresh)"> Keep reading adverts in the background</label>
+    ${readerLine()}
+    <div class="hint" style="margin-top:8px">Reading adverts tries NVIDIA first, then Gemini, then Ollama. Drafting tries Gemini, then NVIDIA, then Claude, then Ollama.
+      If one is out of allowance or not set up, the next one takes over.</div></div>
+  <div class="panel"><h3>Indeed (optional)</h3>
+    <div class="hint">Reads Indeed UK using the open-source JobSpy tool. This is scraping, which Indeed's terms don't allow. The usual risk is Indeed
+      blocking your internet connection for a while, not your account. It runs gently: one search per job title, once a day.
+      ${state.indeed_installed ? "" : "<br><b>Not installed yet:</b> double-click <b>Install_Indeed.bat</b> in the JobApp folder first."}</div>
+    <label class="tog"><input type="checkbox" ${state.use_indeed ? "checked" : ""} onchange="api('/api/settings', {use_indeed: this.checked}).then(refresh)"> Search Indeed in each scan</label></div>
+  <div class="panel"><h3>Company career sites</h3>
+    <div class="hint">Paste a company's careers page link. Workday (myworkdayjobs.com), SmartRecruiters, Greenhouse, Lever, Ashby, amazon.jobs and RSS job feed links work.</div>
+    <input type="text" id="compName" placeholder="Company name, e.g. Lloyds Banking Group" style="margin-bottom:6px">
+    <input type="text" id="compUrl" placeholder="https://xxxx.wd3.myworkdayjobs.com/en-GB/Careers">
+    <button class="btn small" onclick="addComp()">Add</button>
+    <ul>${comps}</ul></div>
+  <div class="panel"><h3>Status</h3>
+    <div>Sponsor register: <b>${(state.register_loaded||0).toLocaleString()}</b> organisations</div>
+    <div>AI: NVIDIA <b>${state.nvidia_set ? "set up" : "no key"}</b> · Gemini (agy) <b>${state.gemini_cli ? "found" : "not found"}</b> · Claude Code <b>${state.claude_cli ? "found" : "not found"}</b> · Ollama <b>${state.ollama_model ? "running" : "off"}</b>${(state.claude_cli||state.gemini_cli) ? "" : " (Prepare still makes the folder and a ready-made prompt)"}</div>
+  </div>`;
+}
+
+async function refresh(redraw=true) {
+  state = await api("/api/state");
+  profile = state.profile;
+  drawTabs(); drawNotices();
+  if (redraw) (tab === "settings" ? drawSettings() : tab === "dash" ? drawDash() : tab === "answers" ? drawAnswers()
+               : tab === "sponsors" ? drawSponsors() : drawJobs());
+  clearTimeout(pollTimer);
+  const busy = state.scan_running || (state.counts||{}).preparing;
+  pollTimer = setTimeout(() => refresh((busy || tab === "dash") && !["settings","answers","sponsors"].includes(tab)), busy ? 2500 : 30000);
+}
+
+function go(t) { if (t !== tab) { window._q = ""; window._vf = "all"; } tab = t; refresh(); return false; }
+async function setS(k, s) { await api("/api/status", {key:decodeURIComponent(k), status:s}); refresh(); }
+async function prep(k) { const r = await api("/api/prepare", {key:decodeURIComponent(k)}); tab = r.claude ? "preparing" : "ready"; refresh(); }
+async function readAd(k) { await api("/api/read", {key:decodeURIComponent(k)}); drawJobs(); }
+async function doc(k, kind) { await api("/api/open_doc", {key:decodeURIComponent(k), kind}); }
+async function rebuild(k) { const r = await api("/api/rebuild", {key:decodeURIComponent(k)}); if (!r.error) refresh(); }
+async function folder(k) { await api("/api/open_folder", {key:decodeURIComponent(k)}); }
+async function saveAdzuna() { await api("/api/settings", {adzuna_app_id: $("#azId").value, adzuna_app_key: $("#azKey").value}); refresh(); }
+async function saveNvidia() { await api("/api/settings", {nvidia_api_key: $("#nvKey").value, nvidia_model: $("#nvModel").value}); refresh(); }
+async function saveKey() { await api("/api/settings", {reed_api_key: $("#reedKey").value}); refresh(); }
+async function addComp() { const r = await api("/api/company", {name:$("#compName").value, url:$("#compUrl").value}); if (r.ok) refresh(); }
+$("#scanBtn").onclick = async () => { await api("/api/scan", {}); tab = "new"; refresh(); };
+$("#profile").onchange = e => { profile = e.target.value; api("/api/settings", {active_profile: profile}).then(() => refresh()); };
+refresh();
+</script>
+</body>
+</html>
