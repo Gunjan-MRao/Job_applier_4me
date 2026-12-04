@@ -318,7 +318,7 @@ def main():
     port = settings.get("port", 8765)
     try:
         from . import import_tracker
-        import_tracker.run_if_new(DB_, settings.get("active_profile", "gunjan"), ROOT, scan.register(settings))
+        import_tracker.run_if_new(DB_, settings.get("tracker_profile", "gunjan"), ROOT, scan.register(settings))
     except Exception as e:
         print("Could not import your application tracker:", e)
     if settings.get("background_reading"):
