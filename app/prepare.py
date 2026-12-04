@@ -80,7 +80,16 @@ def gemini_available() -> str | None:
 
 # ---- API-based AIs (no install needed): NVIDIA's free hosted models, and Ollama running on this laptop
 NVIDIA_URL = "https://integrate.api.nvidia.com/v1/chat/completions"
-NVIDIA_DEFAULT_MODEL = "nvidia/llama-3.3-nemotron-super-49b-v1.5"
+NVIDIA_MODELS_URL = "https://integrate.api.nvidia.com/v1/models"
+# NVIDIA retires its free hosted models every few months (a retired one answers 410 Gone).
+# Try these in order. If all are gone, ask NVIDIA which models are live and use one of those.
+NVIDIA_MODELS = [
+    "nvidia/nemotron-3.5-lightning-30b-a3b",
+    "qwen/qwen3-next-80b-a3b-instruct",
+    "nvidia/llama-3.1-nemotron-70b-instruct",
+]
+NVIDIA_DEFAULT_MODEL = NVIDIA_MODELS[0]
+_nvidia_working = {"model": None, "gone": set()}
 OLLAMA_URL = "http://127.0.0.1:11434"
 
 
@@ -120,23 +129,57 @@ def drafter_order(settings: dict) -> list[str]:
     return order
 
 
+def _nvidia_live_models(key: str) -> list[str]:
+    """Chat models NVIDIA lists as live right now, best guesses first."""
+    import requests
+    try:
+        r = requests.get(NVIDIA_MODELS_URL, headers={"Authorization": f"Bearer {key}"}, timeout=20)
+        ids = [m.get("id", "") for m in r.json().get("data", [])]
+    except Exception:
+        return []
+    skip = ("embed", "rerank", "retriever", "guard", "safety", "vision", "-vl", "parse", "reward", "clip")
+    ids = [i for i in ids if i and not any(w in i.lower() for w in skip)]
+    rank = lambda i: (0 if "nemotron" in i else 1 if "instruct" in i else 2, i)
+    return sorted(ids, key=rank)
+
+
+def nvidia_model() -> str:
+    """The NVIDIA model in use (the last one that answered), for labels."""
+    return _nvidia_working["model"] or load_settings().get("nvidia_model") or NVIDIA_DEFAULT_MODEL
+
+
 def _chat_nvidia(prompt: str, timeout: int) -> str:
     import requests
     st = load_settings()
-    model = st.get("nvidia_model") or NVIDIA_DEFAULT_MODEL
-    msgs = [{"role": "user", "content": prompt}]
-    if "nemotron" in model:
-        # v1.5 switches reasoning off with /no_think; the older v1 used "detailed thinking off"
-        off = "/no_think" if "v1.5" in model or "v1_5" in model else "detailed thinking off"
-        msgs.insert(0, {"role": "system", "content": off})
-    r = requests.post(NVIDIA_URL, headers={"Authorization": f"Bearer {st['nvidia_api_key']}"},
-                      json={"model": model, "messages": msgs, "temperature": 0.3, "max_tokens": 2500},
-                      timeout=min(timeout, 180))
-    if r.status_code == 429:
-        raise RuntimeError("NVIDIA: free limit reached for now")
-    r.raise_for_status()
-    text = r.json()["choices"][0]["message"]["content"] or ""
-    return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+    key = st["nvidia_api_key"]
+    wanted = [_nvidia_working["model"], st.get("nvidia_model")] + NVIDIA_MODELS
+    tried, looked_up = [], False
+    queue = [m for i, m in enumerate(wanted) if m and m not in wanted[:i]]
+    while queue:
+        model = queue.pop(0)
+        if model in tried or model in _nvidia_working["gone"]:
+            continue
+        tried.append(model)
+        msgs = [{"role": "user", "content": prompt}]
+        r = requests.post(NVIDIA_URL, headers={"Authorization": f"Bearer {key}"},
+                          json={"model": model, "messages": msgs, "temperature": 0.3, "max_tokens": 2500},
+                          timeout=min(timeout, 180))
+        if r.status_code in (404, 410):
+            # retired or unknown: remember it for this session and move on to the next model
+            _nvidia_working["gone"].add(model)
+            if _nvidia_working["model"] == model:
+                _nvidia_working["model"] = None
+            if not queue and not looked_up:
+                looked_up = True
+                queue = [m for m in _nvidia_live_models(key) if m not in tried][:5]
+            continue
+        if r.status_code == 429:
+            raise RuntimeError("NVIDIA: free limit reached for now")
+        r.raise_for_status()
+        _nvidia_working["model"] = model
+        text = r.json()["choices"][0]["message"].get("content") or ""
+        return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
+    raise RuntimeError("NVIDIA: every model tried has been retired (" + ", ".join(tried[:6]) + ")")
 
 
 def _chat_ollama(prompt: str, timeout: int) -> str:
@@ -189,7 +232,7 @@ def ask_ai(task: str, facts: str, advert: str, order=("claude", "gemini"), timeo
             if who == "nvidia" and nvidia_available():
                 out = _chat_nvidia(prompt + "\nReply with the finished text only.", timeout)
                 if len(out) > 40:
-                    return out, "NVIDIA " + (load_settings().get("nvidia_model") or NVIDIA_DEFAULT_MODEL).split("/")[-1]
+                    return out, "NVIDIA " + nvidia_model().split("/")[-1]
             if who == "ollama" and ollama_model():
                 out = _chat_ollama(prompt + "\nReply with the finished text only.", timeout)
                 if len(out) > 40:

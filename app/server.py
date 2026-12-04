@@ -187,7 +187,7 @@ class Handler(BaseHTTPRequestHandler):
                     "adzuna_set": bool(settings.get("adzuna_app_id") and settings.get("adzuna_app_key")),
                     "use_indeed": bool(settings.get("use_indeed")),
                     "nvidia_set": bool(settings.get("nvidia_api_key")),
-                    "nvidia_model": settings.get("nvidia_model") or prepare.NVIDIA_DEFAULT_MODEL,
+                    "nvidia_model": prepare.nvidia_model(),
                     "use_ollama": bool(settings.get("use_ollama")),
                     "background_reading": bool(settings.get("background_reading")),
                     "phone_access": bool(settings.get("phone_access")),
