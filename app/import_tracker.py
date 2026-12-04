@@ -12,7 +12,9 @@ import re
 from datetime import datetime
 from pathlib import Path
 
-from .db import DB, now
+import hashlib
+
+from .db import DB, now, status_for
 
 STATUS_MAP = {
     "applied": "applied", "rejected": "rejected", "closed": "rejected", "skipped": "skipped",
@@ -82,16 +84,38 @@ def run(db: DB, profile: str, csv_path: Path, register=None) -> dict:
     return {"imported": added, "updated": updated, "rows": len(rows)}
 
 
+def undo_wrong_profile(db: DB, owner: str) -> dict:
+    """Older versions imported the tracker into whoever was the active profile, so Gunjan's
+    applications could land on Bindu's list. Take tracker rows out of every other profile, and put
+    jobs the tracker wrongly marked back to how the scan left them."""
+    removed = db.con.execute("DELETE FROM jobs WHERE origin='tracker' AND profile != ?", (owner,)).rowcount
+    rows = db.con.execute("SELECT key, profile, blockers FROM jobs WHERE profile != ? AND coalesce(origin,'') != 'tracker' "
+                          "AND notes LIKE 'From your tracker.%'", (owner,)).fetchall()
+    for r in rows:
+        db.con.execute("UPDATE jobs SET status=?, notes='', applied_on=NULL, channel='', updated=? "
+                       "WHERE key=? AND profile=?",
+                       (status_for(json.loads(r["blockers"] or "[]")), now(), r["key"], r["profile"]))
+    db.con.commit()
+    return {"removed": removed, "restored": len(rows)}
+
+
 def run_if_new(db: DB, profile: str, root: Path, register=None, log=print) -> dict | None:
-    """Import once per new version of the CSV (checked by its size and date)."""
+    """Import once per new version of the CSV. The tracker is Gunjan's, so it always goes to the
+    profile in settings "tracker_profile" (default "gunjan"), never to whoever is selected."""
+    owner = profile or "gunjan"
+    fixed = undo_wrong_profile(db, owner)
+    if fixed["removed"] or fixed["restored"]:
+        log(f"Tidied up: took {fixed['removed']} tracker rows off other profiles and reset {fixed['restored']} jobs there")
     src = root / "data" / "import" / "applications.csv"
     if not src.exists():
         return None
-    stamp = f"{src.stat().st_size}:{int(src.stat().st_mtime)}"
+    # stamp by content (not file date), so copying the folder doesn't trigger a re-import
+    stamp = owner + ":" + hashlib.sha1(src.read_bytes()).hexdigest()
     mark = root / "data" / "import" / ".imported"
     if mark.exists() and mark.read_text().strip() == stamp:
         return None
-    res = run(db, profile, src, register)
+    res = run(db, owner, src, register)
     mark.write_text(stamp)
-    log(f"Imported your application tracker: {res['imported']} added, {res['updated']} matched to jobs already here")
+    log(f"Imported your application tracker into {owner}: {res['imported']} added, "
+        f"{res['updated']} matched to jobs already here")
     return res
