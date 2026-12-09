@@ -35,6 +35,14 @@ Reply with ONE JSON object and nothing else, in exactly this shape:
   "gaps": ["anything essential in the advert the candidate does not have, one short line each"]
 }"""
 
+APPLY_TASK += """
+
+Do not copy the advert's sentences. Reuse its hard keywords exactly (tools, methods, the job title,
+named skills such as ServiceNow, ITIL, stakeholder management), but never copy a run of 5 or more of
+its words, and never borrow its informal or unusual wording as the candidate's own. Write from the
+candidate's real work instead and let the keywords fall into that.
+"""
+
 def safe(s: str, n: int = 40) -> str:
     s = re.sub(r"[^A-Za-z0-9 ]+", " ", s or "").strip()
     return re.sub(r"\s+", "-", s)[:n].strip("-") or "job"
@@ -341,11 +349,15 @@ def draft(job: dict, profile: str, folder: Path, order=("claude", "gemini")) -> 
         advert += ("\n\n# ADVERT KEYWORDS (for the writer)\n"
                    f"The candidate genuinely has these, so use the advert's own wording for them where it fits: {', '.join(kw['have']) or 'none'}.\n"
                    f"The candidate does NOT have these, so never claim them: {', '.join(kw['missing']) or 'none'}.\n")
-    text, who = ask_ai(APPLY_TASK, facts, advert, order)
+    from . import echo_check, posting_guard
+    advert, guard_notes = posting_guard.clean(advert)
+    notes += guard_notes
+    task = APPLY_TASK + "\n" + posting_guard.UNTRUSTED_NOTE
+    text, who = ask_ai(task, facts, advert, order)
     try:
         content = _valid(_json_from(text))
     except Exception as e:  # one retry, telling the AI what went wrong
-        text, who = ask_ai(APPLY_TASK + f"\n\nYour last reply could not be used ({type(e).__name__}). "
+        text, who = ask_ai(task + f"\n\nYour last reply could not be used ({type(e).__name__}). "
                            "Reply with the JSON object only.", facts, advert, order)
         content = _valid(_json_from(text))
     notes.append(f"written by {who}")
@@ -357,6 +369,8 @@ def draft(job: dict, profile: str, folder: Path, order=("claude", "gemini")) -> 
     all_text = " ".join([content["cv"]["summary"], *content["cv"]["bullets"], *content["cv"]["skills"],
                          *[p["bullet"] for p in content["cv"]["projects"]], *content["letter"]["paras"]])
     notes += check_text(plain(all_text), facts + advert)
+    original = (folder / "advert.txt").read_text(encoding="utf-8")
+    notes += echo_check.notes(plain(all_text), original, job.get("title", ""))
     if "computacenter" in (job.get("company") or "").lower() and "9.8" in all_text:
         notes.append("mentions $9.8M in an application to Computacenter, remove it")
     words = sum(len(plain(p).split()) for p in content["letter"]["paras"])

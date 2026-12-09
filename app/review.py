@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from . import posting_guard
 from .prepare import ask_ai, available_drafters
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,6 +25,7 @@ SALARY: the figure, and whether it meets their target
 RED FLAGS: security clearance, residency years, fixed term, agency with no client named, or anything odd
 FOR THE APPLICATION: two things from their background to lead with for this role
 """
+READ_TASK += "\n" + posting_guard.UNTRUSTED_NOTE + "\n"
 
 
 def reader_order(settings: dict) -> list[str]:
@@ -65,5 +67,7 @@ def advert_text(job: dict) -> str:
 
 
 def read_advert(job: dict, profile: str, settings: dict) -> str:
-    text, who = ask_ai(READ_TASK, facts_for(profile), advert_text(job), reader_order(settings), timeout=240)
-    return f"{text}\n\n(read by {who})"
+    advert, warnings = posting_guard.clean(advert_text(job))
+    text, who = ask_ai(READ_TASK, facts_for(profile), advert, reader_order(settings), timeout=240)
+    extra = ("\n\nWARNING: " + "\nWARNING: ".join(warnings)) if warnings else ""
+    return f"{text}{extra}\n\n(read by {who})"
