@@ -92,3 +92,14 @@ separate per person. The morning scan now runs for everyone with a profile.
 - **Interview prep**: move a job to Interview and a prep pack is written for it.
 - **Phone alerts** (Settings, Notifications): install the free ntfy app, press Make my topic, subscribe to it.
 - **Phone access** (Settings): open the app on your phone over home Wi-Fi with a 6-digit PIN.
+
+## Advert safety and copy check (ideas from Mads Lorentzen's ai-job-search)
+- **Advert guard** (`app/posting_guard.py`): before any AI reads or drafts from an advert, hidden characters are
+  removed and lines written to an AI ("ignore previous instructions", "if you are an AI, start your reply with...")
+  are held back. Anything held back shows as a WARNING on the card's verdict and in CHECK_ME.txt.
+- **Copy check** (`app/echo_check.py`): after Prepare, CHECK_ME.txt lists any run of 5 or more words the drafts
+  copied straight from the advert, so you can reword it. Tool names, keyword lists and the job title are fine to reuse.
+  The drafting prompt now also tells the AI not to copy the advert's sentences.
+- Test: `python tests/test_guard_echo.py` (no internet or personal files needed).
+- Both are cut-down versions of `tools/posting_guard.py` and `10-echo-traps.md` from
+  https://github.com/MadsLorentzen/ai-job-search (MIT licence).
